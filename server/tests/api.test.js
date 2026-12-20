@@ -116,6 +116,92 @@ test('POST /api/incidents/:id/updates resolves incident, computes MTTR, and rest
   assert.equal(serviceRes.body.data.openIncidentsCount, 0);
 });
 
+test('PATCH /api/incidents/:id reopens a resolved incident and restores its outage status', async () => {
+  const serviceRes = await request(app).post('/api/services').send({
+    name: 'Reopen Test Service',
+    ownerTeam: 'Incident Response',
+  });
+  assert.equal(serviceRes.status, 201);
+  const serviceId = serviceRes.body.data.id;
+
+  const incidentRes = await request(app).post('/api/incidents').send({
+    title: 'Reopen test outage',
+    description: 'A test incident to verify reopening clears resolution metadata.',
+    service: serviceId,
+    severity: 'P1',
+  });
+  assert.equal(incidentRes.status, 201);
+  const incidentId = incidentRes.body.data.id;
+
+  const resolvedRes = await request(app)
+    .patch(`/api/incidents/${incidentId}`)
+    .send({ status: 'Resolved' });
+  assert.equal(resolvedRes.status, 200);
+  assert.ok(resolvedRes.body.data.resolvedAt);
+  assert.equal(typeof resolvedRes.body.data.resolutionMinutes, 'number');
+
+  const reopenedRes = await request(app)
+    .patch(`/api/incidents/${incidentId}`)
+    .send({ status: 'Investigating' });
+  assert.equal(reopenedRes.status, 200);
+  assert.equal(reopenedRes.body.data.status, 'Investigating');
+  assert.equal(reopenedRes.body.data.resolvedAt, null);
+  assert.equal(reopenedRes.body.data.resolutionMinutes, null);
+
+  const reopenedServiceRes = await request(app).get(`/api/services/${serviceId}`);
+  assert.equal(reopenedServiceRes.status, 200);
+  assert.equal(reopenedServiceRes.body.data.status, 'Major Outage');
+  assert.equal(reopenedServiceRes.body.data.openIncidentsCount, 1);
+
+  await request(app).delete(`/api/incidents/${incidentId}`);
+  await request(app).delete(`/api/services/${serviceId}`);
+});
+
+test('PATCH /api/incidents/:id reassigns an open incident and syncs both services', async () => {
+  const serviceARes = await request(app).post('/api/services').send({
+    name: 'Reassign Source Service',
+    ownerTeam: 'Source Team',
+  });
+  assert.equal(serviceARes.status, 201);
+  const serviceAId = serviceARes.body.data.id;
+
+  const serviceBRes = await request(app).post('/api/services').send({
+    name: 'Reassign Target Service',
+    ownerTeam: 'Target Team',
+  });
+  assert.equal(serviceBRes.status, 201);
+  const serviceBId = serviceBRes.body.data.id;
+
+  const incidentRes = await request(app).post('/api/incidents').send({
+    title: 'Reassignment test outage',
+    description: 'An open test incident to verify service status after reassignment.',
+    service: serviceAId,
+    severity: 'P2',
+  });
+  assert.equal(incidentRes.status, 201);
+  const incidentId = incidentRes.body.data.id;
+
+  const reassignedRes = await request(app)
+    .patch(`/api/incidents/${incidentId}`)
+    .send({ service: serviceBId });
+  assert.equal(reassignedRes.status, 200);
+
+  const [serviceAStatus, serviceBStatus] = await Promise.all([
+    request(app).get(`/api/services/${serviceAId}`),
+    request(app).get(`/api/services/${serviceBId}`),
+  ]);
+  assert.equal(serviceAStatus.status, 200);
+  assert.equal(serviceAStatus.body.data.status, 'Operational');
+  assert.equal(serviceAStatus.body.data.openIncidentsCount, 0);
+  assert.equal(serviceBStatus.status, 200);
+  assert.equal(serviceBStatus.body.data.status, 'Partial Outage');
+  assert.equal(serviceBStatus.body.data.openIncidentsCount, 1);
+
+  await request(app).delete(`/api/incidents/${incidentId}`);
+  await request(app).delete(`/api/services/${serviceAId}`);
+  await request(app).delete(`/api/services/${serviceBId}`);
+});
+
 test('GET /api/metrics/overview returns aggregated dashboard data', async () => {
   const res = await request(app).get('/api/metrics/overview');
   assert.equal(res.status, 200);
