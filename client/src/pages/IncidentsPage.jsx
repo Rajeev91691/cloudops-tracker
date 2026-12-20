@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  Download,
 } from 'lucide-react';
 import { api } from '../api/client.js';
 import { IncidentStatusBadge, SeverityBadge } from '../components/StatusBadge.jsx';
@@ -17,6 +18,33 @@ import {
   formatRelativeTime,
 } from '../utils/format.js';
 
+const CSV_COLUMNS = [
+  'Code',
+  'Title',
+  'Service',
+  'Severity',
+  'Status',
+  'Assignee',
+  'Started At',
+  'MTTR (minutes)',
+];
+
+const escapeCsvValue = (value) => {
+  const text = value === null || value === undefined ? '' : String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+};
+
+const incidentToCsvRow = (incident) => [
+  incident.code,
+  incident.title,
+  incident.service?.name || 'Unknown',
+  incident.severity,
+  incident.status,
+  incident.assignee || 'Unassigned',
+  incident.startedAt ? new Date(incident.startedAt).toISOString() : '',
+  incident.resolutionMinutes,
+];
+
 export function IncidentsPage({
   services,
   refreshToken,
@@ -27,6 +55,8 @@ export function IncidentsPage({
   const [pagination, setPagination] = useState({ page: 1, total: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
 
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -71,6 +101,54 @@ export function IncidentsPage({
   }, [loadIncidents, refreshToken]);
 
   const hasFilters = Boolean(search || status || severity || service);
+  const exportCsv = async () => {
+    setExporting(true);
+    setExportError('');
+
+    try {
+      const params = {
+        search: search.trim(),
+        status,
+        severity,
+        service,
+        sort,
+        page: 1,
+        limit: 100,
+      };
+      const firstPage = await api.listIncidents(params);
+      const allIncidents = [...(firstPage.data || [])];
+
+      for (let nextPage = 2; nextPage <= (firstPage.pagination?.totalPages || 1); nextPage += 1) {
+        const result = await api.listIncidents({ ...params, page: nextPage });
+        allIncidents.push(...(result.data || []));
+      }
+
+      if (allIncidents.length === 0) {
+        setExportError('There are no matching incidents to export.');
+        return;
+      }
+
+      const rows = [
+        CSV_COLUMNS,
+        ...allIncidents.map(incidentToCsvRow),
+      ];
+      const csv = rows.map((row) => row.map(escapeCsvValue).join(',')).join('\r\n');
+      const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'incidents.csv';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setExportError(err.message || 'Failed to export incidents.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const resetFilters = () => {
     setSearch('');
     setDebouncedSearch('');
@@ -90,11 +168,27 @@ export function IncidentsPage({
             Search, triage, and track every operational incident from detection to resolution.
           </p>
         </div>
-        <button type="button" onClick={onReportIncident} className="btn-primary">
-          <Plus className="h-4 w-4" />
-          Report Incident
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={exportCsv}
+            className="btn-secondary"
+            disabled={exporting || loading || pagination.total === 0}
+          >
+            <Download className="h-4 w-4" />
+            {exporting ? 'Exporting...' : 'Export CSV'}
+          </button>
+          <button type="button" onClick={onReportIncident} className="btn-primary">
+            <Plus className="h-4 w-4" />
+            Report Incident
+          </button>
+        </div>
       </div>
+      {exportError && (
+        <p role="alert" className="text-sm text-rose-600">
+          {exportError}
+        </p>
+      )}
 
       {/* Filters */}
       <div className="card p-4">
