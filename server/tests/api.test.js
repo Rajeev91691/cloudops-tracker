@@ -4,6 +4,8 @@ import request from 'supertest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { createApp } from '../src/app.js';
+import { Service } from '../src/models/Service.js';
+import { Incident } from '../src/models/Incident.js';
 
 let mongod;
 let app;
@@ -20,6 +22,7 @@ test.before(async () => {
     mongod = await MongoMemoryServer.create();
     await mongoose.connect(mongod.getUri());
   }
+  await Promise.all([Service.init(), Incident.init()]);
   app = createApp();
 });
 

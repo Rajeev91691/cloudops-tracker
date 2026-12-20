@@ -76,6 +76,17 @@ export const getServiceById = asyncHandler(async (req, res) => {
 });
 
 export const createService = asyncHandler(async (req, res) => {
+  const slug = String(req.body.name || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  const existing = await Service.findOne({ slug }).lean();
+  if (existing) {
+    throw ApiError.conflict(`A service named "${req.body.name}" already exists`);
+  }
+
   const service = await Service.create(req.body);
   res.status(201).json({
     success: true,
