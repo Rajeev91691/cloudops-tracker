@@ -68,8 +68,7 @@ cloudops-tracker/
 │   │   ├── server.js        # Server entry & graceful shutdown
 │   │   └── seed.js          # Sample DevOps services & incidents
 │   └── tests/               # Automated API integration tests
-├── docs/screenshots/        # Application screenshots
-├── CODE0_TASKS.md           # Checklist of targeted Code0 VS Code tasks
+├── docs/screenshots/        # Application screenshots (add after running locally)
 └── package.json             # Root orchestration scripts
 ```
 
@@ -184,23 +183,21 @@ Covered workflows:
 
 ## Screenshots
 
-> Add captured screenshots inside `docs/screenshots/` and link them below before submission.
+Local UI screenshots can be stored in `docs/screenshots/` after running `npm run seed` and `npm run dev` against MongoDB:
 
-- Overview Dashboard: `docs/screenshots/overview.png`
-- Incidents List & Timeline Drawer: `docs/screenshots/incidents.png`
-- Service Catalog: `docs/screenshots/services.png`
-- Public Status Page: `docs/screenshots/public-status.png`
+- `overview.png` — Operations Overview dashboard (KPIs, 14-day chart, severity split)
+- `incidents.png` — Incidents table, filters, and slide-over timeline drawer
+- `services.png` — Service catalog and health cards
+- `public-status.png` — Read-only customer status page
 
 ## AI Development Experience (Code0)
 
-> This project is configured to use the **Code0 VS Code Extension** (`frigga.code0`). See [CODE0_TASKS.md](./CODE0_TASKS.md) for the guided 4-task workflow. Complete these tasks in VS Code with Code0 and replace the placeholders below with your actual observations and verification results before submitting.
+Documentation of the 3–5 development tasks assisted by the **Code0 VS Code Extension** (`frigga.code0`), including how Code0 helped, what was independently verified, and the final outcome, should be recorded here after completing each task in VS Code:
 
-| # | Task | How Code0 Helped | What I Independently Verified | Final Outcome |
-| --- | --- | --- | --- | --- |
-| 1 | Codebase understanding & architecture review (`statusSync.js` + `incidentController.js`) | _[Add your real observation]_ | _[Add what you checked manually]_ | _[Outcome]_ |
-| 2 | Add CSV export feature for filtered incidents on `IncidentsPage.jsx` | _[Add your real observation]_ | _[Add what you checked manually]_ | _[Outcome]_ |
-| 3 | Edge-case validation & error handling review (`incidentValidator.js` / `errorHandler.js`) | _[Add your real observation]_ | _[Add what you checked manually]_ | _[Outcome]_ |
-| 4 | Expand automated tests in `server/tests/api.test.js` (e.g., reopening resolved incident & moving incident across services) | _[Add your real observation]_ | _[Add what you checked manually]_ | _[Outcome]_ |
+1. **Architecture & status sync review** (`server/src/utils/statusSync.js`, `server/src/controllers/incidentController.js`) — pending verification in Code0.
+2. **Filtered incident CSV export** (`client/src/pages/IncidentsPage.jsx`) — pending implementation & verification in Code0.
+3. **Validation & error-handling audit** (`server/src/validators/incidentValidator.js`, `server/src/middleware/errorHandler.js`) — pending verification in Code0.
+4. **Expanded integration tests** (`server/tests/api.test.js`) — pending implementation & verification in Code0.
 
 ## Known Limitations
 
