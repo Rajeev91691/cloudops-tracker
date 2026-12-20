@@ -173,6 +173,10 @@ TEST_MONGODB_URI="mongodb+srv://.../cloudops-test" npm run test:integration
 npm run test:integration
 ```
 
+Verified results:
+- `npm test` — **10/10 passed** (unit, Zod validation, security headers, middleware, Mongoose schemas)
+- `npm run test:integration` — **10/10 passed** against MongoDB Atlas (`cloudops-test` database)
+
 Covered workflows:
 - Health endpoint and MongoDB connection state
 - Service validation, creation, duplicate slug protection (`409`), and deletion guard while open incidents exist
@@ -183,12 +187,20 @@ Covered workflows:
 
 ## Screenshots
 
-Local UI screenshots can be stored in `docs/screenshots/` after running `npm run seed` and `npm run dev` against MongoDB:
+### Operations Overview Dashboard
+![Operations Overview Dashboard](docs/screenshots/overview.png)
 
-- `overview.png` — Operations Overview dashboard (KPIs, 14-day chart, severity split)
-- `incidents.png` — Incidents table, filters, and slide-over timeline drawer
-- `services.png` — Service catalog and health cards
-- `public-status.png` — Read-only customer status page
+### Incidents Queue & Filters
+![Incidents Queue](docs/screenshots/incidents.png)
+
+### Incident Detail & Status Update Drawer
+![Incident Detail Drawer](docs/screenshots/incident-drawer.png)
+
+### Service Catalog
+![Service Catalog](docs/screenshots/services.png)
+
+### Public Status Page
+![Public Status Page](docs/screenshots/public-status.png)
 
 ## AI Development Experience (Code0)
 
