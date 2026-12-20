@@ -28,6 +28,7 @@ npm-debug.log*
 # OS & Editor
 .DS_Store
 Thumbs.db
+.code0/
 .vscode/*
 !.vscode/settings.json
 !.vscode/extensions.json
