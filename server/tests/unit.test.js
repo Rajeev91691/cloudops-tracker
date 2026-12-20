@@ -10,6 +10,7 @@ import {
 } from '../src/validators/serviceValidator.js';
 import {
   createIncidentSchema,
+  updateIncidentSchema,
   addTimelineEntrySchema,
   listIncidentsQuerySchema,
 } from '../src/validators/incidentValidator.js';
@@ -92,6 +93,8 @@ test('Zod validators enforce domain rules properly', () => {
     false
   );
   assert.equal(listIncidentsQuerySchema.safeParse({ sort: '-createdAt' }).success, true);
+  assert.equal(updateIncidentSchema.safeParse({}).success, false);
+  assert.equal(updateIncidentSchema.safeParse({ status: 'Resolved' }).success, true);
 });
 
 test('Mongoose Service schema generates slug and validates uptime bounds', async () => {

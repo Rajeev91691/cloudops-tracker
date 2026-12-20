@@ -135,7 +135,7 @@ export const updateIncident = asyncHandler(async (req, res) => {
     incident.timeline.push({
       message: `Status changed from ${previousStatus} to ${req.body.status}.`,
       status: req.body.status,
-      author: req.body.assignee || 'On-Call Engineer',
+      author: req.body.assignee || incident.assignee || 'On-Call Engineer',
     });
   }
 
