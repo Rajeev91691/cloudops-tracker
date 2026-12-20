@@ -175,7 +175,7 @@ npm run test:integration
 
 Verified results:
 - `npm test` — **10/10 passed** (unit, Zod validation, security headers, middleware, Mongoose schemas)
-- `npm run test:integration` — **10/10 passed** against MongoDB Atlas (`cloudops-test` database)
+- `npm run test:integration` — **12/12 passed** (`mongodb-memory-server`, and 10/10 earlier against MongoDB Atlas `cloudops-test`)
 
 Covered workflows:
 - Health endpoint and MongoDB connection state
@@ -204,12 +204,31 @@ Covered workflows:
 
 ## AI Development Experience (Code0)
 
-Documentation of the 3–5 development tasks assisted by the **Code0 VS Code Extension** (`frigga.code0`), including how Code0 helped, what was independently verified, and the final outcome, should be recorded here after completing each task in VS Code:
+I used the **CodeZero AI IDE (Code0)** VS Code extension (`frigga.code0` v2.3.5) across four real development activities — architecture analysis, planned feature implementation, validation/security review, and automated integration testing — and independently verified every claim and edit before merging to `main`.
 
-1. **Architecture & status sync review** (`server/src/utils/statusSync.js`, `server/src/controllers/incidentController.js`) — pending verification in Code0.
-2. **Filtered incident CSV export** (`client/src/pages/IncidentsPage.jsx`) — pending implementation & verification in Code0.
-3. **Validation & error-handling audit** (`server/src/validators/incidentValidator.js`, `server/src/middleware/errorHandler.js`) — pending verification in Code0.
-4. **Expanded integration tests** (`server/tests/api.test.js`) — pending implementation & verification in Code0.
+### 1. Architecture & Status Sync Trace
+- **Files:** `server/src/utils/statusSync.js`, `server/src/controllers/incidentController.js`, `server/src/controllers/serviceController.js`
+- **How Code0 helped:** Traced `syncServiceStatus` across create, reassign, resolve, and delete paths and mapped severity rollups (`P1` Major Outage, `P2` Partial Outage, `P3`/`P4` Degraded, none Operational).
+- **What I independently verified:** Checked the source lines in `incidentController.js` and `serviceController.js` to confirm both the old and new services resync on reassignment, and confirmed two real `Maintenance` mode edge cases: (a) an open incident overwrites `Maintenance` and resolving it sets `Operational` instead of restoring `Maintenance`, and (b) `updateService` allows setting `Maintenance` while open incidents exist without triggering a sync.
+- **Outcome:** Accurate architectural understanding documented as known behavior for future enhancement.
+
+### 2. Planned Feature: Filtered Incident CSV Export
+- **File:** `client/src/pages/IncidentsPage.jsx` (branch `code0/c-users-rajee-code0-plans-incidents-csv-export`)
+- **How Code0 helped:** Used Code0's planning and task-execution workflow (`feature-plan`) to propose a scoped plan, wait for human approval, and implement an **Export CSV** button that fetches all pages matching active filters/search/sort, outputs the 8 requested columns, adds UTF-8 BOM for spreadsheet compatibility, quotes embedded commas/quotes/newlines, revokes object URLs, and surfaces export errors inline.
+- **What I independently verified:** Reviewed the full `git diff` (+98, -4 lines), confirmed `limit: 100` matches the backend query validator max, verified RFC-style CSV quote doubling and CRLF line endings, and confirmed `npm --prefix client run build` succeeded cleanly.
+- **Outcome:** Merged cleanly to `main` as a working production feature.
+
+### 3. Validation, Error Handling & Security Audit
+- **Files:** `server/src/validators/incidentValidator.js`, `server/src/middleware/validate.js`, `server/src/middleware/errorHandler.js`
+- **How Code0 helped:** Audited query validation, empty `PATCH` rejection, malformed JSON handling, and NoSQL operator injection (confirmed allowlisted fields, regex escaping, and Zod refinements protect against injection). It also flagged two potential concerns: (a) assigning to `req.query` in Express 4, and (b) `entity.too.large` (>100 KB) potentially returning `500` instead of `413`.
+- **What I independently verified:** Tested both claims directly against the live Express 4 app via Node/Supertest. `Object.getOwnPropertyDescriptor(express.request, 'query')` returned `undefined` (getter-only `req.query` is Express 5, not Express 4), and sending a 110 KB JSON body already returned HTTP `413` (`request entity too large`) via `body-parser`.
+- **Outcome:** Avoided unnecessary refactors by rejecting both false positives with direct runtime evidence; Code0 also self-corrected its `req.query` remark after running the integration tests in Task 4.
+
+### 4. Automated Integration Test Expansion
+- **File:** `server/tests/api.test.js`
+- **How Code0 helped:** Used Code0's Test Writer subagent to add two isolated integration tests: (a) reopening a resolved `P1` incident clears `resolvedAt` and `resolutionMinutes` and restores `Major Outage` on its service, and (b) reassigning an open `P2` incident from Service A to Service B restores Service A to `Operational` and sets Service B to `Partial Outage`. Each test cleans up its own fixtures so shared metrics assertions stay intact.
+- **What I independently verified:** Inspected every assertion in the `git diff` to ensure real database state and response values are checked (not only HTTP `200`), and re-ran `npm run test:integration` locally (`mongodb-memory-server`).
+- **Outcome:** All **12/12** integration tests pass in 1.19s alongside **10/10** unit tests.
 
 ## Known Limitations
 
